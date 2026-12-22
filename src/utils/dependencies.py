@@ -34,14 +34,17 @@ class Owner:
     """Admins have no limits. The BFF says who they are."""
     email: str = ""
     """As it came in the header, to be sent on in another one."""
+    name: str = ""
+    """The same"""
 
 
 def owner_dependency(
     owner_id: OwnerId,
     unlimited: bool = Header(False, alias="X-OWNER-UNLIMITED"),
     email: str = Header("", alias="X-OWNER-EMAIL"),
+    name: str = Header("", alias="X-OWNER-NAME"),
 ) -> Owner:
-    return Owner(owner_id, unlimited, email)
+    return Owner(owner_id, unlimited, email, name)
 
 
 CurrentOwner = Annotated[Owner, Depends(owner_dependency)]

@@ -11,6 +11,15 @@ def logger_client() -> HttpService:
     )
 
 
+def credits_client() -> HttpService:
+    return HttpService(
+        "Credits",
+        Config.CREDITS_API_URL,
+        Config.CREDITS_API_KEY,
+        bypass_secret=Config.CREDITS_BYPASS_SECRET,
+    )
+
+
 def simulator_client() -> HttpService:
     return HttpService(
         "Simulator",

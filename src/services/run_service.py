@@ -1,19 +1,34 @@
+import asyncio
 from uuid import UUID
 
 from fastapi import HTTPException
 from loguru import logger
 
 from src.schemas.run_links import RunLinks
-from src.services.clients import logger_client, simulator_client
+from src.services.clients import credits_client, logger_client, simulator_client
 from src.services.http_service import NotDeliveredException
 from src.utils.dependencies import Owner
+
+REFUND_WAITS = (0, 0.5, 2)
+"""Seconds before each try"""
 
 
 class RunService:
     @staticmethod
     async def start(owner: Owner, run_uuid: UUID, links: RunLinks) -> dict:
-        """Hands a run to the simulator. Each run can be started only once."""
-        run = await logger_client().request("POST", f"/runs/{run_uuid}/claim", owner)
+        """
+        Charges the run and hands it to the simulator. Each run can be started only
+        once, and what never started costs nothing.
+        """
+        await RunService._charge(owner, run_uuid)
+        try:
+            run = await logger_client().request(
+                "POST", f"/runs/{run_uuid}/claim", owner
+            )
+        except Exception:
+            # Whatever happened, the simulator will not get it
+            await RunService._refund(owner, run_uuid)
+            raise
         try:
             await simulator_client().request(
                 "POST",
@@ -23,15 +38,44 @@ class RunService:
                     "owner_id": owner.id,
                     **{
                         key: run[key]
-                        for key in ("algorithm", "max_steps", "seed", "stop_when_placed")
+                        for key in (
+                            "algorithm",
+                            "max_steps",
+                            "seed",
+                            "stop_when_placed",
+                        )
                     },
                     **links.model_dump(mode="json"),
                 },
             )
         except HTTPException as error:
             if _never_started(error):
+                await RunService._refund(owner, run_uuid)
                 await RunService._mark_as_failed(owner, run_uuid, error)
         return await logger_client().request("GET", f"/runs/{run_uuid}", owner)
+
+    @staticmethod
+    async def _charge(owner: Owner, run_uuid: UUID) -> None:
+        try:
+            await credits_client().request("POST", f"/runs/{run_uuid}/charge", owner)
+        except HTTPException as error:
+            # Without an answer, it may have been charged. A refusal is certain, and
+            # when it was already paid, that belongs to who is starting it.
+            if error.status_code >= 500:
+                await RunService._refund(owner, run_uuid)
+            raise
+
+    @staticmethod
+    async def _refund(owner: Owner, run_uuid: UUID) -> None:
+        """Repeating it is safe, so it insists before giving up."""
+        for wait in REFUND_WAITS:
+            await asyncio.sleep(wait)
+            try:
+                return await credits_client().request(
+                    "POST", f"/runs/{run_uuid}/refund", owner
+                )
+            except HTTPException as error:
+                logger.error(f"Run {run_uuid} was not refunded: {error.detail}")
 
     @staticmethod
     async def _mark_as_failed(
