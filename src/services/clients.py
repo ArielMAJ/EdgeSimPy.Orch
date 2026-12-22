@@ -3,7 +3,12 @@ from src.services.http_service import HttpService
 
 
 def logger_client() -> HttpService:
-    return HttpService("Logger", Config.LOGGER_API_URL, Config.LOGGER_API_KEY)
+    return HttpService(
+        "Logger",
+        Config.LOGGER_API_URL,
+        Config.LOGGER_API_KEY,
+        bypass_secret=Config.LOGGER_BYPASS_SECRET,
+    )
 
 
 def simulator_client() -> HttpService:
@@ -12,4 +17,5 @@ def simulator_client() -> HttpService:
         Config.SIMULATOR_API_URL,
         Config.SIMULATOR_API_KEY,
         timeout=Config.SIMULATOR_TIMEOUT_SECONDS,
+        bypass_secret=Config.SIMULATOR_BYPASS_SECRET,
     )
