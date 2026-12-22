@@ -45,6 +45,7 @@ class HttpService:
             headers["X-OWNER-ID"] = str(owner.id)
             headers["X-OWNER-UNLIMITED"] = str(owner.unlimited).lower()
             headers["X-OWNER-EMAIL"] = owner.email
+            headers["X-OWNER-NAME"] = owner.name
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.request(
