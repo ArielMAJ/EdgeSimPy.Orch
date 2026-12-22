@@ -1,20 +1,17 @@
-# FastAPI Backend Template
+# EdgeSimPy.Orch
 
-A FastAPI backend template for a kickstart on new projects.
+Coordinates a simulation between the services. Part of the [EdgeSimPy web system](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys).
 
-## Features
+To start a run it claims it in the Logger, so it can't start twice, and then sends the links of its files to the simulator. If the simulator refuses it, the run is saved as failed with the reason.
 
-- **FastAPI**: A modern, fast web framework for building APIs with Python.
-- **Swagger UI**: FastAPI automatically generates interactive API documentation.
-- **SQLAlchemy**: Database toolkit and ORM for SQL databases.
-- **Alembic**: Lightweight database migration tool for SQLAlchemy.
-- **Pytest**: Testing framework.
-- **Poetry**: Dependency management and packaging.
-- **Pre-commit**: Framework for managing and maintaining multi-language pre-commit hooks.
-- **Makefile**: Simplified commands for development tasks.
-- **Docker Compose**: Containerized development environment for Postgres database.
-- **.env**: Environment variables management.
-- **GitHub Actions**: CI/CD workflows for automated testing.
+| Endpoint | What it does |
+| --- | --- |
+| `/scenarios` | Scenarios of an account |
+| `/runs` | Runs of an account |
+| `GET /runs/algorithms` | Lists the placement algorithms |
+| `POST /runs/{uuid}/start` | Starts a run |
+
+Requests need the `API-KEY` header, and `X-OWNER-ID` with the account the BFF checked. Never expose this service to browsers.
 
 ## Installation and Setup
 

@@ -1,0 +1,153 @@
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi import HTTPException
+
+from src.services import http_service, run_service
+from src.services.http_service import HttpService, NotDeliveredException
+from src.utils import vercel_identity
+from src.utils.dependencies import Owner
+
+pytestmark = pytest.mark.anyio
+
+RUN = {"algorithm": "smms", "max_steps": 60, "seed": 1, "stop_when_placed": False}
+LINKS = {
+    "input_url": "https://files.test/in",
+    "trace_upload_url": "https://files.test/trace",
+    "metrics_upload_url": "https://files.test/metrics",
+}
+
+
+class FakeService:
+    def __init__(self, error: HTTPException | None = None):
+        self.calls, self.error = [], error
+
+    async def request(self, method, path, owner_id=None, json=None, params=None):
+        self.calls.append((method, path.rsplit("/", 1)[-1], json))
+        if self.error:
+            raise self.error
+        return RUN
+
+
+@pytest.fixture
+def services(monkeypatch):
+    def install(simulator_error=None):
+        logger, simulator = FakeService(), FakeService(simulator_error)
+        monkeypatch.setattr(run_service, "logger_client", lambda: logger)
+        monkeypatch.setattr(run_service, "simulator_client", lambda: simulator)
+        return logger, simulator
+
+    return install
+
+
+async def test_simulator_receives_links_and_settings(client, services):
+    logger, simulator = services()
+    response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert response.status_code == 200
+    body = simulator.calls[0][2]
+    assert body["owner_id"] == 7
+    assert body["algorithm"] == "smms"
+    assert body["input_url"] == LINKS["input_url"]
+    assert [call[0] for call in logger.calls] == ["POST", "GET"]
+
+
+async def test_refused_run_is_marked_as_failed(client, services):
+    logger, _ = services(NotDeliveredException("Simulator is not available"))
+    assert (await client.post(f"/runs/{uuid4()}/start", json=LINKS)).is_success
+    patch = next(call for call in logger.calls if call[0] == "PATCH")
+    assert patch[2]["status"] == "failed"
+    assert "Simulator is not available" in patch[2]["error"]
+
+
+@pytest.mark.parametrize("status", [502, 504])
+async def test_run_that_may_have_started_is_left_alone(client, services, status):
+    logger, _ = services(HTTPException(status, "Simulator is not available"))
+    await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert not [call for call in logger.calls if call[0] == "PATCH"]
+
+
+async def test_api_key_is_required(client):
+    response = await client.get("/runs", headers={"API-KEY": "wrong"})
+    assert response.status_code == 401
+
+
+async def test_health_is_open_and_documentation_is_not(client):
+    no_key = {"API-KEY": ""}
+    assert (await client.get("/health", headers=no_key)).status_code == 200
+    for path in ("/docs", "/openapi.json"):
+        assert (await client.get(path, headers=no_key)).status_code == 404
+
+
+async def test_browsers_get_no_permission(client):
+    response = await client.options(
+        "/runs",
+        headers={
+            "Origin": "https://example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert not response.is_success
+    assert "access-control-allow-origin" not in response.headers
+
+
+@pytest.fixture
+def answers(monkeypatch):
+    """Makes the other service give this answer."""
+    received = []
+    Client = httpx.AsyncClient
+
+    def install(response: httpx.Response):
+        def answer(request):
+            received.append(request)
+            return response
+
+        monkeypatch.setattr(
+            http_service.httpx,
+            "AsyncClient",
+            lambda **kwargs: Client(transport=httpx.MockTransport(answer), **kwargs),
+        )
+        return received
+
+    return install
+
+
+async def test_refused_values_are_not_repeated(answers):
+    secret = "https://files.test/in?signature=secret"
+    detail = [{"loc": ["body", "input_url"], "msg": "Bad host", "input": secret}]
+    answers(httpx.Response(422, json={"detail": detail}))
+    with pytest.raises(HTTPException) as error:
+        await HttpService("Simulator", "http://test", "key").request("POST", "/")
+    assert "secret" not in str(error.value.detail)
+    assert "Bad host" in str(error.value.detail)
+
+
+@pytest.mark.parametrize(
+    "response", [httpx.Response(307), httpx.Response(200, text="<html>")]
+)
+async def test_answers_from_something_else_are_errors(answers, response):
+    answers(response)
+    with pytest.raises(HTTPException) as error:
+        await HttpService("Logger", "http://test", "key").request("GET", "/")
+    assert error.value.status_code == 502
+
+
+async def test_account_is_forwarded(answers):
+    received = answers(httpx.Response(204))
+    await HttpService("Logger", "http://test", "key").request("GET", "/", Owner(7, True))
+    assert received[0].headers["X-OWNER-ID"] == "7"
+    assert received[0].headers["X-OWNER-UNLIMITED"] == "true"
+
+
+async def test_vercel_identity_is_forwarded_only_there(answers, monkeypatch):
+    received = answers(httpx.Response(200, json={}))
+    async def app(scope, receive, send):
+        await HttpService("Logger", "http://test", "key").request("GET", "/")
+
+    scope = {"type": "http", "headers": [(b"x-vercel-oidc-token", b"token")]}
+    middleware = vercel_identity.VercelIdentityMiddleware(app)
+    await middleware(scope, None, None)
+    monkeypatch.setattr(vercel_identity, "ON_VERCEL", True)
+    await middleware(scope, None, None)
+    header = "x-vercel-trusted-oidc-idp-token"
+    assert [request.headers.get(header) for request in received] == [None, "token"]
