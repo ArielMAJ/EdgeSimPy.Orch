@@ -1,17 +1,15 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-# from fastapi.responses import JSONResponse
-from fastapi_cache import FastAPICache
-from fastapi_cache.backends.inmemory import InMemoryBackend
 from loguru import logger
 
 from src.configs.loguru import logger_config
 from src.entrypoints import router
 from src.middlewares.logger_middleware import LoggerMiddleware
+from src.utils.dependencies import api_key_dependency
 
 APP_ROOT = Path(__file__).parent
 logger.configure(**logger_config())
@@ -33,10 +31,9 @@ def get_app() -> FastAPI:
     :return: application.
     """
     _app = FastAPI(
-        title="fastapi-backend-template",
-        description="FastAPI backend template.",
+        title="EdgeSimPy.Orch",
+        description="Coordinates simulation runs between the EdgeSimPy services.",
         lifespan=lifespan,
-        # default_response_class=JSONResponse,
     )
 
     _app.add_middleware(
@@ -50,7 +47,6 @@ def get_app() -> FastAPI:
         LoggerMiddleware,
         logger=logger,
     )
-    _app.include_router(router=router)
+    _app.include_router(router=router, dependencies=[Depends(api_key_dependency)])
 
-    FastAPICache.init(InMemoryBackend(), prefix="fastapi-cache")
     return _app
