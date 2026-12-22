@@ -17,6 +17,7 @@ class Config:
     WORKERS_COUNT = int(os.getenv("WORKERS_COUNT", "1"))
     RELOAD = os.getenv("RELOAD", "true").lower() == "true"
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+    ENABLE_DOCS = os.getenv("ENABLE_DOCS", "false").lower() == "true"
     API_KEY: str = os.getenv("API_KEY")
     """Key other services must send to use this one."""
 
