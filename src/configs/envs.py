@@ -24,8 +24,15 @@ class Config:
     LOGGER_API_URL: str = os.getenv("LOGGER_API_URL", "http://localhost:3002")
     LOGGER_API_KEY: str = os.getenv("LOGGER_API_KEY", "")
 
+    LOGGER_BYPASS_SECRET: str = os.getenv("LOGGER_BYPASS_SECRET", "")
+    """
+    Opens Vercel's Deployment Protection of the other service, which refuses everyone
+    without it. Only needed on Vercel.
+    """
+
     SIMULATOR_API_URL: str = os.getenv("SIMULATOR_API_URL", "http://localhost:3003")
     SIMULATOR_API_KEY: str = os.getenv("SIMULATOR_API_KEY", "")
+    SIMULATOR_BYPASS_SECRET: str = os.getenv("SIMULATOR_BYPASS_SECRET", "")
     SIMULATOR_TIMEOUT_SECONDS = int(os.getenv("SIMULATOR_TIMEOUT_SECONDS", "290"))
     """On Vercel the simulator only answers once the run finishes."""
 

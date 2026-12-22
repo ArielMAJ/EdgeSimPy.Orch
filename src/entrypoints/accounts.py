@@ -1,17 +1,18 @@
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Header
 
 from src.services.clients import logger_client
-from src.utils.dependencies import CurrentOwner
+from src.utils.dependencies import CurrentOwner, Owner
 
 router = APIRouter()
 
 
 @router.get("")
-async def get_accounts() -> Any:
-    """Whether there is room for one more account."""
-    return await logger_client().request("GET", "/accounts")
+async def get_accounts(email: str = Header("", alias="X-OWNER-EMAIL")) -> Any:
+    """Whether there is room for one more account, or for the person with this email."""
+    person = Owner(id=0, unlimited=False, email=email)
+    return await logger_client().request("GET", "/accounts", person)
 
 
 @router.post("/me", status_code=204)

@@ -18,11 +18,19 @@ class NotDeliveredException(HTTPException):
 class HttpService:
     """Small client for the other EdgeSimPy services."""
 
-    def __init__(self, name: str, url: str, api_key: str, timeout: float = 15):
+    def __init__(
+        self,
+        name: str,
+        url: str,
+        api_key: str,
+        timeout: float = 15,
+        bypass_secret: str = "",
+    ):
         self.name = name
         self.url = url
         self.api_key = api_key
         self.timeout = timeout
+        self.bypass_secret = bypass_secret
 
     async def request(
         self,
@@ -32,10 +40,11 @@ class HttpService:
         json: Any = None,
         params: dict | None = None,
     ) -> Any:
-        headers = {"API-KEY": self.api_key, **identity_headers()}
+        headers = {"API-KEY": self.api_key, **identity_headers(self.bypass_secret)}
         if owner is not None:
             headers["X-OWNER-ID"] = str(owner.id)
             headers["X-OWNER-UNLIMITED"] = str(owner.unlimited).lower()
+            headers["X-OWNER-EMAIL"] = owner.email
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.request(

@@ -134,9 +134,10 @@ async def test_answers_from_something_else_are_errors(answers, response):
 
 async def test_account_is_forwarded(answers):
     received = answers(httpx.Response(204))
-    await HttpService("Logger", "http://test", "key").request("GET", "/", Owner(7, True))
+    await HttpService("Logger", "http://test", "key").request("GET", "/", Owner(7, True, "jo%C3%A3o@x.com"))
     assert received[0].headers["X-OWNER-ID"] == "7"
     assert received[0].headers["X-OWNER-UNLIMITED"] == "true"
+    assert received[0].headers["X-OWNER-EMAIL"] == "jo%C3%A3o@x.com"
 
 
 async def test_vercel_identity_is_forwarded_only_there(answers, monkeypatch):
@@ -151,3 +152,12 @@ async def test_vercel_identity_is_forwarded_only_there(answers, monkeypatch):
     await middleware(scope, None, None)
     header = "x-vercel-trusted-oidc-idp-token"
     assert [request.headers.get(header) for request in received] == [None, "token"]
+
+
+async def test_bypass_secret_goes_only_to_its_service(answers):
+    received = answers(httpx.Response(200, json={}))
+    for secret in ("", "secret"):
+        service = HttpService("Logger", "http://test", "key", bypass_secret=secret)
+        await service.request("GET", "/")
+    header = "x-vercel-protection-bypass"
+    assert [request.headers.get(header) for request in received] == [None, "secret"]
