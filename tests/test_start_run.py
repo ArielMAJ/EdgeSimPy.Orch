@@ -32,8 +32,11 @@ class FakeService:
 
 @pytest.fixture
 def services(monkeypatch):
-    def install(simulator_error=None):
-        logger, simulator = FakeService(), FakeService(simulator_error)
+    def install(simulator_error=None, logger_error=None, credits_error=None):
+        logger, simulator = FakeService(logger_error), FakeService(simulator_error)
+        install.credits = FakeService(credits_error)
+        monkeypatch.setattr(run_service, "credits_client", lambda: install.credits)
+        monkeypatch.setattr(run_service, "REFUND_WAITS", (0, 0))
         monkeypatch.setattr(run_service, "logger_client", lambda: logger)
         monkeypatch.setattr(run_service, "simulator_client", lambda: simulator)
         return logger, simulator
@@ -65,6 +68,57 @@ async def test_run_that_may_have_started_is_left_alone(client, services, status)
     logger, _ = services(HTTPException(status, "Simulator is not available"))
     await client.post(f"/runs/{uuid4()}/start", json=LINKS)
     assert not [call for call in logger.calls if call[0] == "PATCH"]
+
+
+def steps(service):
+    return [path for _, path, _ in service.calls]
+
+
+async def test_a_started_run_is_charged_once(client, services):
+    services()
+    await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert steps(services.credits) == ["charge"]
+
+
+async def test_without_credits_nothing_starts(client, services):
+    logger, simulator = services(credits_error=HTTPException(402, "No credits left"))
+    response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert (response.status_code, response.json()["detail"]) == (402, "No credits left")
+    assert not logger.calls and not simulator.calls
+    assert steps(services.credits) == ["charge"]
+
+
+async def test_paid_by_another_request_is_not_refunded(client, services):
+    services(credits_error=HTTPException(409, "Already started"))
+    response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert response.status_code == 409
+    assert steps(services.credits) == ["charge"]
+
+
+async def test_doubtful_charge_is_undone_and_nothing_starts(client, services):
+    logger, _ = services(credits_error=HTTPException(502, "Credits is not available"))
+    response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert response.status_code == 502
+    assert not logger.calls
+    assert steps(services.credits) == ["charge", "refund", "refund"]
+
+
+@pytest.mark.parametrize("status", [403, 409, 502])
+async def test_a_run_that_can_not_be_claimed_is_refunded(client, services, status):
+    _, simulator = services(logger_error=HTTPException(status, "Limit"))
+    response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert response.status_code == status
+    assert not simulator.calls
+    assert steps(services.credits) == ["charge", "refund"]
+
+
+async def test_only_what_never_started_is_refunded(client, services):
+    services(NotDeliveredException("Simulator is not available"))
+    await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert steps(services.credits) == ["charge", "refund"]
+    services(HTTPException(504, "Simulator is not available"))
+    await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert steps(services.credits) == ["charge"]
 
 
 async def test_api_key_is_required(client):
@@ -134,7 +188,9 @@ async def test_answers_from_something_else_are_errors(answers, response):
 
 async def test_account_is_forwarded(answers):
     received = answers(httpx.Response(204))
-    await HttpService("Logger", "http://test", "key").request("GET", "/", Owner(7, True, "jo%C3%A3o@x.com"))
+    await HttpService("Logger", "http://test", "key").request(
+        "GET", "/", Owner(7, True, "jo%C3%A3o@x.com")
+    )
     assert received[0].headers["X-OWNER-ID"] == "7"
     assert received[0].headers["X-OWNER-UNLIMITED"] == "true"
     assert received[0].headers["X-OWNER-EMAIL"] == "jo%C3%A3o@x.com"
@@ -142,6 +198,7 @@ async def test_account_is_forwarded(answers):
 
 async def test_vercel_identity_is_forwarded_only_there(answers, monkeypatch):
     received = answers(httpx.Response(200, json={}))
+
     async def app(scope, receive, send):
         await HttpService("Logger", "http://test", "key").request("GET", "/")
 

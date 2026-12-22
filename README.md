@@ -2,7 +2,7 @@
 
 Coordinates a simulation between the services. Part of the [EdgeSimPy web system](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys).
 
-To start a run it claims it in the Logger, so it can't start twice, and then sends the links of its files to the simulator. If the simulator refuses it, the run is saved as failed with the reason.
+To start a run it charges it in [EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits), claims it in the Logger, so it can't start twice, and then sends the links of its files to the simulator. If the simulator refuses it, the credit goes back and the run is saved as failed with the reason.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -10,6 +10,7 @@ To start a run it claims it in the Logger, so it can't start twice, and then sen
 | `/runs` | Runs of an account |
 | `GET /runs/algorithms` | Lists the placement algorithms |
 | `POST /runs/{uuid}/start` | Starts a run |
+| `/people`, `/people/{id}/credits` | Search of the accounts and their credits, for admins |
 
 Requests need the `API-KEY` header, and `X-OWNER-ID` with the account the BFF checked. Never expose this service to browsers.
 

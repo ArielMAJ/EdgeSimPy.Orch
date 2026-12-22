@@ -30,6 +30,10 @@ class Config:
     without it. Only needed on Vercel.
     """
 
+    CREDITS_API_URL: str = os.getenv("CREDITS_API_URL", "http://localhost:3005")
+    CREDITS_API_KEY: str = os.getenv("CREDITS_API_KEY", "")
+    CREDITS_BYPASS_SECRET: str = os.getenv("CREDITS_BYPASS_SECRET", "")
+
     SIMULATOR_API_URL: str = os.getenv("SIMULATOR_API_URL", "http://localhost:3003")
     SIMULATOR_API_KEY: str = os.getenv("SIMULATOR_API_KEY", "")
     SIMULATOR_BYPASS_SECRET: str = os.getenv("SIMULATOR_BYPASS_SECRET", "")
