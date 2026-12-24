@@ -40,7 +40,7 @@ class Owner:
     """As it came in the header, to be sent on in another one."""
     name: str = ""
     """The same"""
-    proven_email: bool = True
+    proven_email: bool = False
     """What others shared with an email is only for who showed that it is theirs."""
 
 
@@ -49,7 +49,7 @@ def owner_dependency(
     unlimited: bool = Header(False, alias="X-OWNER-UNLIMITED"),
     email: str = Header("", alias="X-OWNER-EMAIL"),
     name: str = Header("", alias="X-OWNER-NAME"),
-    proven_email: bool = Header(True, alias="X-OWNER-EMAIL-PROVEN"),
+    proven_email: bool = Header(False, alias="X-OWNER-EMAIL-PROVEN"),
 ) -> Owner:
     return Owner(owner_id, unlimited, email, name, proven_email)
 
