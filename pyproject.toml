@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "edge-sim-py-orch"
-version = "0.7.0"
+version = "0.7.1"
 description = "A microservice for orchestrating EdgeSimPy simulations and related tasks."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
