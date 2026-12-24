@@ -1,7 +1,7 @@
 import asyncio
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from loguru import logger
 
 from src.schemas.run_links import RunLinks
@@ -15,11 +15,33 @@ REFUND_WAITS = (0, 0.5, 2)
 
 class RunService:
     @staticmethod
+    async def create(owner: Owner, data: dict) -> dict:
+        """Registers a run, unless the simulator would refuse its algorithm."""
+        run = await logger_client().request("POST", "/runs", owner, json=data)
+        if not run.get("algorithm_uuid"):
+            return run
+        path = f"/runs/{run['uuid']}"
+        algorithm = await logger_client().request("GET", f"{path}/algorithm", owner)
+        problems = await simulator_client().request(
+            "POST", "/simulation/algorithms/check", json={"code": algorithm["code"]}
+        )
+        if problems:
+            await logger_client().request("DELETE", path, owner)
+            first = problems[0]
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"{algorithm['name']} can't run. Line {first['line']}: "
+                f"{first['message']}",
+            )
+        return run
+
+    @staticmethod
     async def start(owner: Owner, run_uuid: UUID, links: RunLinks) -> dict:
         """
         Charges the run and hands it to the simulator. Each run can be started only
         once, and what never started costs nothing.
         """
+        code = await RunService._code_of(owner, run_uuid)
         await RunService._charge(owner, run_uuid)
         try:
             run = await logger_client().request(
@@ -45,6 +67,7 @@ class RunService:
                             "stop_when_placed",
                         )
                     },
+                    **({"code": code} if code else {}),
                     **links.model_dump(mode="json"),
                 },
             )
@@ -53,6 +76,20 @@ class RunService:
                 await RunService._refund(owner, run_uuid)
                 await RunService._mark_as_failed(owner, run_uuid, error)
         return await logger_client().request("GET", f"/runs/{run_uuid}", owner)
+
+    @staticmethod
+    async def _code_of(owner: Owner, run_uuid: UUID) -> str | None:
+        """
+        Of a run of someone's algorithm, nothing for the examples. Asked before charging,
+        as it may have been deleted, or closed to this person, since the run was made.
+        """
+        run = await logger_client().request("GET", f"/runs/{run_uuid}", owner)
+        if not run.get("algorithm_uuid"):
+            return None
+        algorithm = await logger_client().request(
+            "GET", f"/runs/{run_uuid}/algorithm", owner
+        )
+        return algorithm["code"]
 
     @staticmethod
     async def _charge(owner: Owner, run_uuid: UUID) -> None:

@@ -3,16 +3,27 @@ from uuid import UUID
 
 from fastapi import APIRouter, Body
 
+from src.entrypoints.sharing import add_sharing
 from src.services.clients import logger_client
 from src.utils.dependencies import CurrentOwner
 
 router = APIRouter()
+add_sharing(router, "/scenarios")
 
 
 @router.get("")
-async def list_scenarios(owner: CurrentOwner, limit: int = 50, offset: int = 0) -> Any:
+async def list_scenarios(
+    owner: CurrentOwner,
+    limit: int = 50,
+    offset: int = 0,
+    scope: str | None = None,
+    search: str | None = None,
+) -> Any:
     return await logger_client().request(
-        "GET", "/scenarios", owner, params={"limit": limit, "offset": offset}
+        "GET",
+        "/scenarios",
+        owner,
+        params={"limit": limit, "offset": offset, "scope": scope, "search": search},
     )
 
 
