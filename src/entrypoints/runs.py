@@ -3,12 +3,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Body
 
+from src.entrypoints.sharing import add_sharing
 from src.schemas.run_links import RunLinks
 from src.services.clients import logger_client, simulator_client
 from src.services.run_service import RunService
 from src.utils.dependencies import CurrentOwner
 
 router = APIRouter()
+add_sharing(router, "/runs")
 
 
 @router.get("/algorithms")
@@ -22,20 +24,30 @@ async def list_runs(
     owner: CurrentOwner,
     limit: int = 50,
     offset: int = 0,
+    scope: str | None = None,
+    search: str | None = None,
     scenario_uuid: UUID | None = None,
+    algorithm_uuid: UUID | None = None,
 ) -> Any:
     return await logger_client().request(
         "GET",
         "/runs",
         owner,
-        params={"limit": limit, "offset": offset, "scenario_uuid": scenario_uuid},
+        params={
+            "limit": limit,
+            "offset": offset,
+            "scope": scope,
+            "search": search,
+            "scenario_uuid": scenario_uuid,
+            "algorithm_uuid": algorithm_uuid,
+        },
     )
 
 
 @router.post("", status_code=201)
 async def create_run(owner: CurrentOwner, data: dict = Body()) -> Any:
     """Registers a run without starting it."""
-    return await logger_client().request("POST", "/runs", owner, json=data)
+    return await RunService.create(owner, data)
 
 
 @router.get("/{uuid}")

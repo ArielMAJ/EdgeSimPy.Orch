@@ -11,7 +11,7 @@ from src.utils.dependencies import Owner
 
 pytestmark = pytest.mark.anyio
 
-RUN = {"algorithm": "smms", "max_steps": 60, "seed": 1, "stop_when_placed": False}
+RUN = {"algorithm": "ignis", "max_steps": 60, "seed": 1, "stop_when_placed": False}
 LINKS = {
     "input_url": "https://files.test/in",
     "trace_upload_url": "https://files.test/trace",
@@ -22,12 +22,13 @@ LINKS = {
 class FakeService:
     def __init__(self, error: HTTPException | None = None):
         self.calls, self.error = [], error
+        self.answers = {}
 
     async def request(self, method, path, owner_id=None, json=None, params=None):
         self.calls.append((method, path.rsplit("/", 1)[-1], json))
-        if self.error:
+        if self.error and method != "GET":
             raise self.error
-        return RUN
+        return self.answers.get(self.calls[-1][1], RUN)
 
 
 @pytest.fixture
@@ -50,9 +51,10 @@ async def test_simulator_receives_links_and_settings(client, services):
     assert response.status_code == 200
     body = simulator.calls[0][2]
     assert body["owner_id"] == 7
-    assert body["algorithm"] == "smms"
+    assert body["algorithm"] == "ignis"
     assert body["input_url"] == LINKS["input_url"]
-    assert [call[0] for call in logger.calls] == ["POST", "GET"]
+    assert "code" not in body
+    assert [call[0] for call in logger.calls] == ["GET", "POST", "GET"]
 
 
 async def test_refused_run_is_marked_as_failed(client, services):
@@ -70,6 +72,10 @@ async def test_run_that_may_have_started_is_left_alone(client, services, status)
     assert not [call for call in logger.calls if call[0] == "PATCH"]
 
 
+def claims(logger):
+    return [call for call in logger.calls if call[1] == "claim"]
+
+
 def steps(service):
     return [path for _, path, _ in service.calls]
 
@@ -84,7 +90,7 @@ async def test_without_credits_nothing_starts(client, services):
     logger, simulator = services(credits_error=HTTPException(402, "No credits left"))
     response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
     assert (response.status_code, response.json()["detail"]) == (402, "No credits left")
-    assert not logger.calls and not simulator.calls
+    assert not claims(logger) and not simulator.calls
     assert steps(services.credits) == ["charge"]
 
 
@@ -99,7 +105,7 @@ async def test_doubtful_charge_is_undone_and_nothing_starts(client, services):
     logger, _ = services(credits_error=HTTPException(502, "Credits is not available"))
     response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
     assert response.status_code == 502
-    assert not logger.calls
+    assert not claims(logger)
     assert steps(services.credits) == ["charge", "refund", "refund"]
 
 
@@ -218,3 +224,56 @@ async def test_bypass_secret_goes_only_to_its_service(answers):
         await service.request("GET", "/")
     header = "x-vercel-protection-bypass"
     assert [request.headers.get(header) for request in received] == [None, "secret"]
+
+
+# Algorithms of people
+
+CODE = "def algorithm(parameters): pass"
+
+
+@pytest.fixture
+def own(services):
+    """A run of someone's algorithm."""
+    logger, simulator = services()
+    uuid = str(uuid4())
+    run = {**RUN, "uuid": uuid, "algorithm": "custom", "algorithm_uuid": str(uuid4())}
+    logger.answers = {
+        uuid: run,
+        "runs": run,
+        "claim": run,
+        "algorithm": {"name": "Closest", "version": 2, "code": CODE},
+    }
+    simulator.answers = {"check": []}
+    return uuid, logger, simulator
+
+
+async def test_the_simulator_gets_the_code_of_the_version(client, own):
+    uuid, _, simulator = own
+    assert (await client.post(f"/runs/{uuid}/start", json=LINKS)).is_success
+    assert simulator.calls[0][2]["code"] == CODE
+
+
+async def test_code_that_can_not_be_seen_any_more_costs_nothing(
+    client, own, services, monkeypatch
+):
+    uuid, logger, simulator = own
+
+    async def refuse(method, path, *_, **__):
+        if path.endswith("/algorithm"):
+            raise HTTPException(404, "AlgorithmModel not found")
+        return logger.answers[uuid]
+
+    monkeypatch.setattr(logger, "request", refuse)
+    response = await client.post(f"/runs/{uuid}/start", json=LINKS)
+    assert response.status_code == 404
+    assert not services.credits.calls and not simulator.calls
+
+
+async def test_code_with_problems_does_not_become_a_run(client, own):
+    uuid, logger, simulator = own
+    assert (await client.post("/runs", json={})).status_code == 201
+    simulator.answers = {"check": [{"line": 3, "message": "The module os can't be used."}]}
+    response = await client.post("/runs", json={})
+    assert response.status_code == 409
+    assert "Closest can't run. Line 3: The module os" in response.json()["detail"]
+    assert logger.calls[-1][:2] == ("DELETE", uuid)

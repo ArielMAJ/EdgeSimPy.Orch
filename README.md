@@ -8,7 +8,10 @@ To start a run it charges it in [EdgeSimPy.Credits](https://github.com/ArielMAJ/
 | --- | --- |
 | `/scenarios` | Scenarios of an account |
 | `/runs` | Runs of an account |
-| `GET /runs/algorithms` | Lists the placement algorithms |
+| `GET /runs/algorithms` | Lists the algorithms that come with the system |
+| `/algorithms`, `/algorithms/{uuid}/versions` | Algorithms of people and their code |
+| `POST /algorithms/check` | Says what stops some code from running |
+| `/{kind}/{uuid}/sharing` | Who can see an algorithm, a scenario or a run |
 | `POST /runs/{uuid}/start` | Starts a run |
 | `/people`, `/people/{id}/credits` | Search of the accounts and their credits, for admins |
 
