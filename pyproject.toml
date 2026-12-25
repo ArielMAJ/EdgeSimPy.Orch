@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "edge-sim-py-orch"
-version = "0.9.0"
+version = "0.9.1"
 description = "A microservice for orchestrating EdgeSimPy simulations and related tasks."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
@@ -10,18 +10,18 @@ license = "MIT"
 python = "^3.12"
 fastapi = "^0.168.4"
 uvicorn = {extras = ["standard"], version = "^0.58.0"}
-loguru = "^0.7.3"
-httpx = "^0.28.1"
+loguru = "^0.8"
+httpx = "^0.29"
 pydantic = "^2.11.4"
 
 
 [tool.poetry.group.dev.dependencies]
 poetry-plugin-export = "^1.6.0"
-pre-commit = "^4.2.0"
-pytest = "^8.3.5"
-pytest-cov = "^6.1.1"
+pre-commit = "^4.7"
+pytest = "^9.0"
+pytest-cov = "^7.1"
 coverage = "^7.8.0"
-pytest-asyncio = "^0.26.0"
+pytest-asyncio = "^1.5"
 pytest-mock = "^3.14.0"
 
 [tool.coverage.run]
