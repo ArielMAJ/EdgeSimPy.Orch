@@ -40,7 +40,9 @@ class Config:
     SIMULATOR_TIMEOUT_SECONDS = int(os.getenv("SIMULATOR_TIMEOUT_SECONDS", "290"))
     """On Vercel the simulator only answers once the run finishes."""
 
-    ALGORITHMS_COMMIT = "bf14165c495b485edffa2f6283a44fc509b48bd9"
+    ALGORITHMS_COMMIT = (
+        "c80bf93ae13d1a6724daedf460f2612277eabb1ea24c609a9256b7fb6d4ce002"
+    )
     """Of the algorithms with another license. It only changes with a release of this"""
     ALGORITHMS_URL: str = os.getenv(
         "ALGORITHMS_URL",
