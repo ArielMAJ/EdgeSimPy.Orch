@@ -76,3 +76,22 @@ async def get_version(owner: CurrentOwner, uuid: UUID, number: int) -> Any:
     return await logger_client().request(
         "GET", f"/algorithms/{uuid}/versions/{number}", owner
     )
+
+
+@router.get("/{uuid}/publication")
+async def get_publication(owner: CurrentOwner, uuid: UUID) -> Any:
+    return await logger_client().request(
+        "GET", f"/algorithms/{uuid}/publication", owner
+    )
+
+
+@router.put("/{uuid}/publication")
+async def ask_to_publish(owner: CurrentOwner, uuid: UUID, data: dict = Body()) -> Any:
+    return await logger_client().request(
+        "PUT", f"/algorithms/{uuid}/publication", owner, json=data
+    )
+
+
+@router.delete("/{uuid}/publication", status_code=204)
+async def give_up_publishing(owner: CurrentOwner, uuid: UUID) -> None:
+    await logger_client().request("DELETE", f"/algorithms/{uuid}/publication", owner)

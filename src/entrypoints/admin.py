@@ -2,6 +2,7 @@
 
 import asyncio
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Body
 
@@ -84,3 +85,19 @@ async def save_grant(admin: CurrentOwner, data: dict = Body()) -> Any:
 @router.delete("/grants/{id}", status_code=204)
 async def delete_grant(admin: CurrentOwner, id: int) -> None:
     await logger_client().request("DELETE", f"/grants/{id}", admin)
+
+
+@router.get("/publications")
+async def list_publications(
+    admin: CurrentOwner, limit: int = 50, offset: int = 0
+) -> Any:
+    """The algorithms waiting for an admin."""
+    params = {"limit": limit, "offset": offset}
+    return await logger_client().request("GET", "/publications", admin, params=params)
+
+
+@router.post("/publications/{uuid}/decision")
+async def decide(admin: CurrentOwner, uuid: UUID, data: dict = Body()) -> Any:
+    return await logger_client().request(
+        "POST", f"/publications/{uuid}/decision", admin, json=data
+    )
