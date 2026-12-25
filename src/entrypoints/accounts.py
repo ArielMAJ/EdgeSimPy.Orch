@@ -32,7 +32,7 @@ async def list_closed_tips(owner: CurrentOwner) -> Any:
 async def close_tip(
     owner: CurrentOwner, tip: Annotated[str, Path(pattern=r"^[a-z][a-z0-9-]{0,59}$")]
 ) -> None:
-    await logger_client().request("PUT", f"/closed-tips/{tip}", owner)
+    await logger_client().request("POST", "/closed-tips", owner, json={"tip": tip})
 
 
 @router.delete("/me/closed-tips", status_code=204)
