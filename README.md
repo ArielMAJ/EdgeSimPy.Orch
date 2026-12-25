@@ -2,7 +2,7 @@
 
 Coordinates a simulation between the services. Part of the [EdgeSimPy web system](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys).
 
-To start a run it charges it in [EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits), claims it in the Logger, so it can't start twice, and then sends the links of its files to the simulator. If the simulator refuses it, the credit goes back and the run is saved as failed with the reason.
+To start a run it charges it in [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits), claims it in the Logger, so it can't start twice, and then sends the links of its files to the simulator. If the simulator refuses it, the credit goes back and the run is saved as failed with the reason.
 
 | Endpoint | What it does |
 | --- | --- |
