@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body
 
 from src.entrypoints.sharing import add_sharing
 from src.services.clients import logger_client, simulator_client
+from src.services.standard_service import StandardService
 from src.utils.dependencies import CurrentOwner
 
 router = APIRouter()
@@ -34,6 +35,15 @@ async def list_algorithms(
         "/algorithms",
         owner,
         params={"limit": limit, "offset": offset, "scope": scope, "search": search},
+    )
+
+
+@router.get("/standard")
+async def list_standard(owner: CurrentOwner) -> Any:
+    """The ones that come with the system. Admins also see the ones they hid."""
+    await StandardService.bring_news()
+    return await logger_client().request(
+        "GET", "/algorithms", owner, params={"scope": "standard", "limit": 100}
     )
 
 
