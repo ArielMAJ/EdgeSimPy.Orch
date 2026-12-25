@@ -5,7 +5,8 @@ from fastapi import HTTPException, status
 from loguru import logger
 
 from src.schemas.run_links import RunLinks
-from src.services.clients import credits_client, logger_client, simulator_client
+from src.services.clients import logger_client, simulator_client
+from src.services.credit_service import CreditService
 from src.services.http_service import NotDeliveredException
 from src.utils.dependencies import Owner
 
@@ -94,7 +95,7 @@ class RunService:
     @staticmethod
     async def _charge(owner: Owner, run_uuid: UUID) -> None:
         try:
-            await credits_client().request("POST", f"/runs/{run_uuid}/charge", owner)
+            await CreditService.charge(owner, run_uuid)
         except HTTPException as error:
             # Without an answer, it may have been charged. A refusal is certain, and
             # when it was already paid, that belongs to who is starting it.
@@ -108,9 +109,7 @@ class RunService:
         for wait in REFUND_WAITS:
             await asyncio.sleep(wait)
             try:
-                return await credits_client().request(
-                    "POST", f"/runs/{run_uuid}/refund", owner
-                )
+                return await CreditService.refund(owner, run_uuid)
             except HTTPException as error:
                 logger.error(f"Run {run_uuid} was not refunded: {error.detail}")
 

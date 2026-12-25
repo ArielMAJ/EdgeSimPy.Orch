@@ -11,7 +11,7 @@ This is one part of EdgeSimPy.WEB. The whole system is in [EdgeSimPy.WEB.Sys](ht
 flowchart LR
     bff["BFF"] -->|"what an account asks"| orch["Orch<br/><i>FastAPI, this repository</i>"]
     orch -->|"scenarios, runs, algorithms, limits"| logger["Logger"]
-    orch -->|"charge and give back"| credits["Credits"]
+    orch -->|"charge and give back, with the key of EdgeSimPy"| credits["ARTA.Credits"]
     orch -->|"check and run"| api["API, the simulator"]
 ```
 
@@ -28,7 +28,7 @@ flowchart TD
     entrypoints --> clients["clients, HttpService<br/><i>one for each service</i>"]
     service --> clients
     clients --> logger["Logger"]
-    clients --> credits["Credits"]
+    clients --> credits["ARTA.Credits"]
     clients --> api["API"]
 ```
 
@@ -38,7 +38,7 @@ flowchart TD
 sequenceDiagram
     participant BFF
     participant Orch
-    participant Credits
+    participant Credits as ARTA.Credits
     participant Logger
     participant API
     BFF->>Orch: start this run
