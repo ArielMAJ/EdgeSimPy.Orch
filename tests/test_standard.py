@@ -5,11 +5,13 @@ from fastapi import HTTPException
 
 from src.entrypoints import accounts, algorithms
 from src.services import standard_service
+from src.services.catalog_service import CatalogService
 from src.services.standard_service import StandardService
 
 pytestmark = pytest.mark.anyio
 
-FROM_SIMULATOR = [{"id": "thea", "version": 2}]
+FROM_SIMULATOR = [{"id": "ignis", "version": 2}]
+FROM_CATALOG = [{"id": "thea", "version": 2, "license": "GPL-3.0"}]
 FROM_LOGGER = [{"uuid": "1", "standard": "thea"}]
 
 
@@ -31,6 +33,7 @@ def others(monkeypatch):
         monkeypatch.setattr(module, "logger_client", lambda: logger)
     monkeypatch.setattr(standard_service, "simulator_client", lambda: simulator)
     monkeypatch.setattr(StandardService, "_next_time", 0.0)
+    monkeypatch.setattr(CatalogService, "_known", FROM_CATALOG)
     return logger, simulator
 
 
@@ -41,7 +44,8 @@ async def test_the_news_are_brought_once(client, others):
         assert response.json() == FROM_LOGGER
     assert len(simulator.calls) == 1
     brought = [call for call in logger.calls if call[0] == "PUT"]
-    assert brought == [("PUT", "/algorithms/standard", FROM_SIMULATOR)]
+    path = "/algorithms/standard"
+    assert brought == [("PUT", path, FROM_SIMULATOR), ("PUT", path, FROM_CATALOG)]
 
 
 async def test_without_the_simulator_the_known_ones_work(client, others):
@@ -49,6 +53,10 @@ async def test_without_the_simulator_the_known_ones_work(client, others):
     simulator.error = HTTPException(502, "Simulator is not available")
     assert (await client.get("/algorithms/standard")).json() == FROM_LOGGER
     simulator.error = None
+    # Not at once, or everyone would wait for it
+    await client.get("/algorithms/standard")
+    assert len(simulator.calls) == 1
+    StandardService._next_time = 0.0
     await client.get("/algorithms/standard")
     assert len(simulator.calls) == 2
 
