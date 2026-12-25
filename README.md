@@ -17,6 +17,8 @@ To start a run it charges it in [EdgeSimPy.Credits](https://github.com/ArielMAJ/
 
 Requests need the `API-KEY` header, and `X-OWNER-ID` with the account the BFF checked. Never expose this service to browsers.
 
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
+
 ## Installation and Setup
 
 ### Prerequisites
@@ -39,8 +41,8 @@ These steps assume you have `make` installed. If you don't have it, copy and run
 1. **Clone the Repository**
 
    ```bash
-   git clone https://github.com/ArielMAJ/FastAPI-backend-template.git
-   cd FastAPI-backend-template
+   git clone https://github.com/ArielMAJ/ARTA.SSO.git
+   cd ARTA.SSO
    ```
 
 2. **Set Up Environment Variables**
