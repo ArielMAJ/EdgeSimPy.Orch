@@ -40,6 +40,14 @@ class Config:
     SIMULATOR_TIMEOUT_SECONDS = int(os.getenv("SIMULATOR_TIMEOUT_SECONDS", "290"))
     """On Vercel the simulator only answers once the run finishes."""
 
+    ALGORITHMS_COMMIT = "bf14165c495b485edffa2f6283a44fc509b48bd9"
+    """Of the algorithms with another license. It only changes with a release of this"""
+    ALGORITHMS_URL: str = os.getenv(
+        "ALGORITHMS_URL",
+        "https://raw.githubusercontent.com/ArielMAJ/EdgeSimPy.Algorithms/"
+        + ALGORITHMS_COMMIT,
+    )
+
 
 class TestConfig(Config):
     """Test configuration."""
