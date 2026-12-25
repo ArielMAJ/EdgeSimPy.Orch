@@ -28,19 +28,19 @@ class CreditService:
         if owner.unlimited:
             return
         body = {"owner": {"id": str(owner.id)}, "action": RUN}
-        await _ask("POST", f"/uses/{run_uuid}", body)
+        await _ask("POST", _use(run_uuid), body)
 
     @staticmethod
     async def refund(owner: Owner, run_uuid: UUID) -> None:
         if owner.unlimited:
             return
-        await _ask("POST", f"/uses/{run_uuid}/refund", {"owner": str(owner.id)})
+        await _ask("POST", f"{_use(run_uuid)}/refund", {"owner": str(owner.id)})
 
     @staticmethod
     async def balance(owner: Owner) -> dict:
         if owner.unlimited:
             return {"credits": None}
-        return _balance(await _ask("GET", f"/owners/{owner.id}"))
+        return _balance(await _ask("GET", _owner(owner.id)))
 
     @staticmethod
     async def balances(ids: list[int]) -> dict[int, int]:
@@ -52,7 +52,7 @@ class CreditService:
     async def history(owner_id: int, limit: int, offset: int) -> list[dict]:
         lines = await credits_client().request(
             "GET",
-            f"/owners/{owner_id}/history",
+            f"{_owner(owner_id)}/history",
             params={"limit": limit, "offset": offset},
         )
         return [
@@ -68,10 +68,10 @@ class CreditService:
     @staticmethod
     async def give(admin: Owner, owner_id: int, amount: Any) -> dict:
         # The first time, it gets its first credits, which can also be taken back
-        await _ask("GET", f"/owners/{owner_id}")
+        await _ask("GET", _owner(owner_id))
         gift = {"amount": amount, "given_by": str(admin.id)}
-        await _ask("POST", f"/owners/{owner_id}/gifts", gift)
-        return _balance(await _ask("GET", f"/owners/{owner_id}"))
+        await _ask("POST", f"{_owner(owner_id)}/gifts", gift)
+        return _balance(await _ask("GET", _owner(owner_id)))
 
     @staticmethod
     async def settings() -> dict:
@@ -89,6 +89,16 @@ def require_admin(owner: Owner) -> None:
     """ARTA.Credits does what the project asks, so it is checked here."""
     if not owner.unlimited:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can do this")
+
+
+def _owner(id: int) -> str:
+    """Its address. Only a number can be in it, whatever arrived."""
+    return f"/owners/{int(id)}"
+
+
+def _use(run_uuid: UUID) -> str:
+    """The same, for what a run costs."""
+    return f"/uses/{UUID(str(run_uuid))}"
 
 
 def _balance(owner: dict) -> dict:
