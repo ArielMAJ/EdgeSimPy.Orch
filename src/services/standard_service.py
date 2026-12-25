@@ -9,7 +9,7 @@ from src.services.catalog_service import CatalogService
 from src.services.clients import logger_client, simulator_client
 
 NEWS_EVERY_SECONDS = 5 * 60
-TRY_AGAIN_SECONDS = 30
+TRY_AGAIN_SECONDS = 10
 
 
 class StandardService:

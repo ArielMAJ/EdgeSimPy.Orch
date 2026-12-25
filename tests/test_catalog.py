@@ -23,6 +23,8 @@ def repository(monkeypatch):
     def answer(request: httpx.Request) -> httpx.Response:
         asked.append(request.url.path)
         found = files.get(request.url.path)
+        if isinstance(found, int):
+            return httpx.Response(found)
         text = found if isinstance(found, str) else json.dumps(found)
         return httpx.Response(200 if found else 404, text=text)
 
@@ -60,6 +62,17 @@ async def test_what_is_missing_or_too_large_is_not_kept(repository):
         with pytest.raises(HTTPException):
             await CatalogService.algorithms()
     files["/a/algorithms/thea.py"] = "code"
+    assert len(await CatalogService.algorithms()) == 1
+
+
+async def test_it_insists_when_the_other_side_is_busy(repository, monkeypatch):
+    monkeypatch.setattr(catalog_service, "WAITS", (0, 0, 0))
+    files, asked = repository
+    files["/a/algorithms.json"] = 429
+    with pytest.raises(HTTPException):
+        await CatalogService.algorithms()
+    assert len(asked) == 3
+    files["/a/algorithms.json"] = [THEA]
     assert len(await CatalogService.algorithms()) == 1
 
 
