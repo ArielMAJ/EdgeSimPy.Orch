@@ -17,6 +17,8 @@ To start a run it charges it in [EdgeSimPy.Credits](https://github.com/ArielMAJ/
 
 Requests need the `API-KEY` header, and `X-OWNER-ID` with the account the BFF checked. Never expose this service to browsers.
 
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
+
 ## Installation and Setup
 
 ### Prerequisites
