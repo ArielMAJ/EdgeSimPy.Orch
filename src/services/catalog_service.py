@@ -15,6 +15,8 @@ from src.configs.envs import Config
 
 ID = re.compile(r"[a-z][a-z0-9_]{0,39}")
 MOST_ALGORITHMS = 20
+WAITS = (0, 0.5, 1.5)
+"""Before each try, as the first run after a release depends on it"""
 MAX_BYTES = 400_000
 """Of each file. The Logger refuses smaller ones that are still too large"""
 
@@ -27,7 +29,7 @@ class CatalogService:
     @classmethod
     async def algorithms(cls) -> list[dict]:
         if cls._known is None and Config.ALGORITHMS_URL:
-            async with httpx.AsyncClient(timeout=10) as client:
+            async with httpx.AsyncClient(timeout=5) as client:
                 catalog = (await cls._read(client, "algorithms.json")).json()
                 for item in catalog[:MOST_ALGORITHMS]:
                     # It becomes part of an address
@@ -47,13 +49,20 @@ class CatalogService:
 
     @staticmethod
     async def _read(client: httpx.AsyncClient, path: str) -> Any:
-        try:
-            response = await client.get(f"{Config.ALGORITHMS_URL}/{path}")
-        except httpx.HTTPError as error:
-            raise _unavailable(repr(error)) from error
-        if not response.is_success or len(response.content) > MAX_BYTES:
-            raise _unavailable(f"{path} came with status {response.status_code}")
-        return response
+        why = ""
+        for wait in WAITS:
+            await asyncio.sleep(wait)
+            try:
+                response = await client.get(f"{Config.ALGORITHMS_URL}/{path}")
+            except httpx.HTTPError as error:
+                why = repr(error)
+                continue
+            if response.is_success and len(response.content) <= MAX_BYTES:
+                return response
+            why = f"{path} came with status {response.status_code}"
+            if response.status_code < 500 and response.status_code != 429:
+                break
+        raise _unavailable(why)
 
 
 def _unavailable(why: str) -> HTTPException:
