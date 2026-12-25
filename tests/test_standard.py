@@ -64,7 +64,7 @@ async def test_without_the_simulator_the_known_ones_work(client, others):
 async def test_a_tip_can_not_change_the_address(client, others):
     logger, _ = others
     assert (await client.put("/accounts/me/closed-tips/editor")).status_code == 204
-    assert logger.calls == [("PUT", "/closed-tips/editor", None)]
+    assert logger.calls == [("POST", "/closed-tips", {"tip": "editor"})]
     for tip in ("..%2Flimits", "a%3Fx", "A", "a" * 61):
         path = f"/accounts/me/closed-tips/{tip}"
         assert (await client.put(path)).status_code in (404, 422), tip
