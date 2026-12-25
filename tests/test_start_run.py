@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
-from src.services import http_service, run_service
+from src.services import credit_service, http_service, run_service
 from src.services.http_service import HttpService, NotDeliveredException
 from src.utils import vercel_identity
 from src.utils.dependencies import Owner
@@ -36,7 +36,7 @@ def services(monkeypatch):
     def install(simulator_error=None, logger_error=None, credits_error=None):
         logger, simulator = FakeService(logger_error), FakeService(simulator_error)
         install.credits = FakeService(credits_error)
-        monkeypatch.setattr(run_service, "credits_client", lambda: install.credits)
+        monkeypatch.setattr(credit_service, "credits_client", lambda: install.credits)
         monkeypatch.setattr(run_service, "REFUND_WAITS", (0, 0))
         monkeypatch.setattr(run_service, "logger_client", lambda: logger)
         monkeypatch.setattr(run_service, "simulator_client", lambda: simulator)
@@ -76,8 +76,22 @@ def claims(logger):
     return [call for call in logger.calls if call[1] == "claim"]
 
 
-def steps(service):
-    return [path for _, path, _ in service.calls]
+def steps(credits):
+    """The path of a charge ends with the id of the run."""
+    return ["refund" if path == "refund" else "charge" for _, path, _ in credits.calls]
+
+
+async def test_admins_are_not_charged(client, services):
+    services(NotDeliveredException("Simulator is not available"))
+    admin = {"X-OWNER-UNLIMITED": "true"}
+    await client.post(f"/runs/{uuid4()}/start", json=LINKS, headers=admin)
+    assert not services.credits.calls
+
+
+async def test_what_people_read_when_it_is_refused(client, services):
+    services(credits_error=HTTPException(402, {"code": "NO_CREDITS", "price": 1}))
+    response = await client.post(f"/runs/{uuid4()}/start", json=LINKS)
+    assert response.json()["detail"].startswith("You have no credits left.")
 
 
 async def test_a_started_run_is_charged_once(client, services):
