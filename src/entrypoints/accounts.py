@@ -1,7 +1,7 @@
 import asyncio
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Path
 
 from src.services.clients import credits_client, logger_client
 from src.utils.dependencies import CurrentOwner, Owner
@@ -20,6 +20,24 @@ async def get_accounts(email: str = Header("", alias="X-OWNER-EMAIL")) -> Any:
 async def enter(owner: CurrentOwner) -> None:
     """Gives the account a place in the system, if there is room."""
     await logger_client().request("POST", "/accounts/me", owner)
+
+
+@router.get("/me/closed-tips")
+async def list_closed_tips(owner: CurrentOwner) -> Any:
+    """The tips of the app that this person already closed."""
+    return await logger_client().request("GET", "/closed-tips", owner)
+
+
+@router.put("/me/closed-tips/{tip}", status_code=204)
+async def close_tip(
+    owner: CurrentOwner, tip: Annotated[str, Path(pattern=r"^[a-z][a-z0-9-]{0,59}$")]
+) -> None:
+    await logger_client().request("PUT", f"/closed-tips/{tip}", owner)
+
+
+@router.delete("/me/closed-tips", status_code=204)
+async def show_all_tips(owner: CurrentOwner) -> None:
+    await logger_client().request("DELETE", "/closed-tips", owner)
 
 
 @router.get("/me/usage")
