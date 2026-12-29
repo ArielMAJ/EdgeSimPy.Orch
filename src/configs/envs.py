@@ -41,7 +41,7 @@ class Config:
     """On Vercel the simulator only answers once the run finishes."""
 
     ALGORITHMS_COMMIT = (
-        "e22937d9d743c6bff34f72238dd380ea253b740ac9d0bc5d470df5ade2bd8e05"
+        "fa3e1ad1676d6b019e9ec858396b2c88d2f4a3e8f023f350c58315d1029a4123"
     )
     """Of the algorithms with another license. It only changes with a release of this"""
     ALGORITHMS_URL: str = os.getenv(

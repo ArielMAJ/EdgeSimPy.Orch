@@ -17,7 +17,7 @@ To start a run it charges it in [ARTA.Credits](https://github.com/ArielMAJ/ARTA.
 
 Requests need the `API-KEY` header, and `X-OWNER-ID` with the account the BFF checked. Never expose this service to browsers.
 
-The algorithms that come with the system are the ones of the simulator, and the ones of [EdgeSimPy.Algorithms](https://github.com/ArielMAJ/EdgeSimPy.Algorithms), which were adapted from code under the GPL-3.0. They are read from one commit of that repository, `ALGORITHMS_COMMIT` in `src/configs/envs.py`, and run like the ones of people.
+The algorithms that come with the system are the ones of the simulator, and the ones of [EdgeSimPy.Algorithms](https://github.com/ArielMAJ/EdgeSimPy.Algorithms), which have the original code of their author, under the GPL-3.0. They are read from one commit of that repository, `ALGORITHMS_COMMIT` in `src/configs/envs.py`, and run like the ones of people.
 
 How the parts fit together: [docs/architecture.md](docs/architecture.md).
 
