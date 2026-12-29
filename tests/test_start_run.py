@@ -11,6 +11,7 @@ from src.utils.dependencies import Owner
 
 pytestmark = pytest.mark.anyio
 
+CODE = "def algorithm(parameters): pass"
 RUN = {"algorithm": "ignis", "max_steps": 60, "seed": 1, "stop_when_placed": False}
 LINKS = {
     "input_url": "https://files.test/in",
@@ -22,7 +23,7 @@ LINKS = {
 class FakeService:
     def __init__(self, error: HTTPException | None = None):
         self.calls, self.error = [], error
-        self.answers = {}
+        self.answers = {"algorithm": {"name": "Ignis", "version": 1, "code": CODE}}
 
     async def request(self, method, path, owner_id=None, json=None, params=None):
         self.calls.append((method, path.rsplit("/", 1)[-1], json))
@@ -53,7 +54,8 @@ async def test_simulator_receives_links_and_settings(client, services):
     assert body["owner_id"] == 7
     assert body["algorithm"] == "ignis"
     assert body["input_url"] == LINKS["input_url"]
-    assert "code" not in body
+    # Also of a run that only has the id of one that comes with the system
+    assert body["code"] == CODE
     assert [call[0] for call in logger.calls] == ["GET", "POST", "GET"]
 
 
@@ -241,8 +243,6 @@ async def test_bypass_secret_goes_only_to_its_service(answers):
 
 
 # Algorithms of people
-
-CODE = "def algorithm(parameters): pass"
 
 
 @pytest.fixture
