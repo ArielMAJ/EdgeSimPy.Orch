@@ -20,6 +20,7 @@ class RunService:
         """Registers a run, unless the simulator would refuse its algorithm."""
         run = await logger_client().request("POST", "/runs", owner, json=data)
         if not run.get("algorithm_uuid"):
+            # Only the id of one that comes with the system, whose code is already known
             return run
         path = f"/runs/{run['uuid']}"
         algorithm = await logger_client().request("GET", f"{path}/algorithm", owner)
@@ -68,7 +69,7 @@ class RunService:
                             "stop_when_placed",
                         )
                     },
-                    **({"code": code} if code else {}),
+                    "code": code,
                     **links.model_dump(mode="json"),
                 },
             )
@@ -79,14 +80,11 @@ class RunService:
         return await logger_client().request("GET", f"/runs/{run_uuid}", owner)
 
     @staticmethod
-    async def _code_of(owner: Owner, run_uuid: UUID) -> str | None:
+    async def _code_of(owner: Owner, run_uuid: UUID) -> str:
         """
-        Of a run of someone's algorithm, nothing for the examples. Asked before charging,
-        as it may have been deleted, or closed to this person, since the run was made.
+        Asked before charging, as the algorithm may have been deleted, or closed to this
+        person, since the run was made.
         """
-        run = await logger_client().request("GET", f"/runs/{run_uuid}", owner)
-        if not run.get("algorithm_uuid"):
-            return None
         algorithm = await logger_client().request(
             "GET", f"/runs/{run_uuid}/algorithm", owner
         )

@@ -13,6 +13,7 @@ flowchart LR
     orch -->|"scenarios, runs, algorithms, limits"| logger["Logger"]
     orch -->|"charge and give back, with the key of EdgeSimPy"| credits["ARTA.Credits"]
     orch -->|"check and run"| api["API, the simulator"]
+    orch -->|"algorithms that come with the system"| catalogs["EdgeSimPy.Algorithms.Own and .GPL<br/><i>one commit of each, on GitHub</i>"]
 ```
 
 It keeps nothing. It knows the order of the steps, and what to undo when one of them fails.
@@ -26,6 +27,10 @@ flowchart TD
     dependencies --> runs["entrypoints/runs"]
     runs --> service["RunService<br/><i>creates and starts runs</i>"]
     entrypoints --> clients["clients, HttpService<br/><i>one for each service</i>"]
+    entrypoints --> standard["StandardService<br/><i>every 5 minutes, tells what is new</i>"]
+    standard --> catalogs["CatalogService<br/><i>reads each catalog once</i>"]
+    standard --> clients
+    catalogs --> github["GitHub"]
     service --> clients
     clients --> logger["Logger"]
     clients --> credits["ARTA.Credits"]
@@ -42,7 +47,7 @@ sequenceDiagram
     participant Logger
     participant API
     BFF->>Orch: start this run
-    Orch->>Logger: its algorithm, if a person wrote it
+    Orch->>Logger: the code of its algorithm
     Orch->>Credits: charge one credit
     Orch->>Logger: claim it, so that it only starts once
     alt somebody already started it, or a limit was reached

@@ -5,18 +5,12 @@ from fastapi import APIRouter, Body
 
 from src.entrypoints.sharing import add_sharing
 from src.schemas.run_links import RunLinks
-from src.services.clients import logger_client, simulator_client
+from src.services.clients import logger_client
 from src.services.run_service import RunService
 from src.utils.dependencies import CurrentOwner
 
 router = APIRouter()
 add_sharing(router, "/runs")
-
-
-@router.get("/algorithms")
-async def list_algorithms() -> Any:
-    """Algorithms the simulator can run."""
-    return await simulator_client().request("GET", "/simulation/algorithms")
 
 
 @router.get("")

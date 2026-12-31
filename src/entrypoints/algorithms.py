@@ -1,4 +1,4 @@
-"""The algorithms of people. The Logger keeps them, and decides who can see them."""
+"""The algorithms. The Logger keeps them, and decides who can see them."""
 
 from typing import Any
 from uuid import UUID

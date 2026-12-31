@@ -8,8 +8,8 @@ To start a run it charges it in [ARTA.Credits](https://github.com/ArielMAJ/ARTA.
 | --- | --- |
 | `/scenarios` | Scenarios of an account |
 | `/runs` | Runs of an account |
-| `GET /runs/algorithms` | Lists the algorithms that come with the system |
 | `/algorithms`, `/algorithms/{uuid}/versions` | Algorithms of people and their code |
+| `GET /algorithms/standard` | The algorithms that come with the system |
 | `POST /algorithms/check` | Says what stops some code from running |
 | `/{kind}/{uuid}/sharing` | Who can see an algorithm, a scenario or a run |
 | `POST /runs/{uuid}/start` | Starts a run |
@@ -17,7 +17,14 @@ To start a run it charges it in [ARTA.Credits](https://github.com/ArielMAJ/ARTA.
 
 Requests need the `API-KEY` header, and `X-OWNER-ID` with the account the BFF checked. Never expose this service to browsers.
 
-The algorithms that come with the system are the ones of the simulator, and the ones of [EdgeSimPy.Algorithms](https://github.com/ArielMAJ/EdgeSimPy.Algorithms), which have the original code of their author, under the GPL-3.0. They are read from one commit of that repository, `ALGORITHMS_COMMIT` in `src/configs/envs.py`, and run like the ones of people.
+The algorithms that come with the system are in two repositories, and run like the ones of people:
+
+| Catalog | What it has | Commit, in `src/configs/envs.py` | Setting that replaces its address |
+| --- | --- | --- | --- |
+| [EdgeSimPy.Algorithms.Own](https://github.com/ArielMAJ/EdgeSimPy.Algorithms.Own) | Code written from scratch, such as Ignis | `OWN_ALGORITHMS_COMMIT` | `OWN_ALGORITHMS_URL` |
+| [EdgeSimPy.Algorithms.GPL](https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL) | Code that started from the one of others, under the GPL-3.0 | `GPL_ALGORITHMS_COMMIT` | `GPL_ALGORITHMS_URL` |
+
+Each one is read from one commit, and people see them in this order. When a catalog fails, the other one is still read. One without a commit isn't used. To try a change before publishing it, serve its folder with `python -m http.server 8101` and set `OWN_ALGORITHMS_URL=http://localhost:8101`.
 
 How the parts fit together: [docs/architecture.md](docs/architecture.md).
 
