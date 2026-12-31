@@ -47,10 +47,12 @@ class Config:
     SIMULATOR_TIMEOUT_SECONDS = int(os.getenv("SIMULATOR_TIMEOUT_SECONDS", "290"))
     """On Vercel the simulator only answers once the run finishes."""
 
-    OWN_ALGORITHMS_COMMIT = ""
-    """Of the algorithms written for this project. Empty until it is published"""
+    OWN_ALGORITHMS_COMMIT = (
+        "48ae5ab1dd9bd6d4236a8c5465170fc668a425e9da88b4ed5de3a9f8f1cc6a1b"
+    )
+    """Of the algorithms written for this project"""
     GPL_ALGORITHMS_COMMIT = (
-        "08a5203d92969095bc30f5f94e656b14bbe73d45f9ab74ab7114f125f5e3fa0d"
+        "3b25c19f69e25443586041b9b6251ffb40a063139a61731b7cb8dce7a7cbbd24"
     )
     """Of the ones that started from code under the GPL. Both only change with a release
     of this, after those repositories publish theirs"""
